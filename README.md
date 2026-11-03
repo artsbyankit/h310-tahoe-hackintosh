@@ -1,470 +1,155 @@
-# H310 Hackintosh Guide — macOS Tahoe
+# H310 macOS Tahoe Hackintosh: OpenCore EFI
 
-> **System:** Frontech H310 + i5-8400 + RX 6600 XT
-> **macOS:** Tahoe 26.2 (Build 25C56)
-> **OpenCore:** 1.0.7 (RELEASE)
-> **Built with:** [OpenCode](https://opencode.ai)
+A tested **OpenCore 1.0.8** EFI for **macOS Tahoe 26** (tested on 26.7.2) on a budget Intel Coffee Lake desktop, with **working onboard audio**, even though Apple removed its audio driver in Tahoe.
 
----
+> **New to hackintoshing?** Read **[HOW-TO-INSTALL.md](HOW-TO-INSTALL.md)**. It explains every step in plain language.
 
-## Table of Contents
+## Documentation
 
-1. [Hardware Specifications](#hardware-specifications)
-2. [About OpenCode](#about-opencode)
-3. [BIOS Settings (Frontech H310)](#bios-settings-frontech-h310)
-4. [Tools You Need](#tools-you-need)
-5. [EFI Directory Structure](#efi-directory-structure)
-6. [Kexts Required](#kexts-required)
-7. [SSDTs Required](#ssdts-required)
-8. [Firmware Drivers](#firmware-drivers)
-9. [Config.plist — Complete Reference](#configplist--complete-reference)
-10. [macOS Tahoe-Specific Changes](#macos-tahoe-specific-changes)
-11. [Installation Process](#installation-process)
-12. [Post-Install Steps](#post-install-steps)
-13. [Audio Fix Journey (The Hard Part)](#audio-fix-journey-the-hard-part)
-14. [Troubleshooting](#troubleshooting)
-15. [Download Links](#download-links)
-16. [Key Lessons Learned](#key-lessons-learned)
+| Guide | What's in it |
+| :--- | :--- |
+| 📘 [HOW-TO-INSTALL.md](HOW-TO-INSTALL.md) | Step-by-step install for beginners: BIOS, serial numbers, USB stick, moving to the SSD |
+| 🛠 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | How to fix problems yourself: a general method, plus network, audio, USB, graphics, boot, updates, iCloud |
+| 🔍 [docs/WHAT-WE-CHANGED-AND-WHY.md](docs/WHAT-WE-CHANGED-AND-WHY.md) | Every problem found, how it was found, what changed and why, plus a glossary |
+| 🧱 [docs/BUILD-FROM-SCRATCH.md](docs/BUILD-FROM-SCRATCH.md) | Every file in the EFI with its exact download link |
+| 🧪 [docs/TESTING-AND-DEBUGGING.md](docs/TESTING-AND-DEBUGGING.md) | How the EFI was tested and how to read the logs |
+| 📦 [Kexts/README.md](Kexts/README.md) | Every kext, version, purpose and source, plus the USB map |
+| 📝 [CHANGELOG.md](CHANGELOG.md) | Version history |
+| ⚙️ [config-reference/](config-reference/) | The full config.plist of both EFIs (placeholder serials) |
 
 ---
 
-## Hardware Specifications
+## Download
 
-| Component | Model | Notes |
-|-----------|-------|-------|
-| **Motherboard** | Frontech H310 (FT-0482) | LGA 1151 v2, H310 Chipset, Micro-ATX |
-| **CPU** | Intel Core i5-8400 | 6C/6T, 2.80GHz Base / 4.00GHz Boost, 65W TDP |
-| **iGPU** | Intel UHD Graphics 630 | Device ID: 0x3E92 — Headless mode (compute only) |
-| **dGPU** | AMD Radeon RX 6600 XT (XFX Speedster MERC 308) | 8GB GDDR6, Navi 23, RDNA 2 |
-| **RAM** | 32GB DDR4-2667 (2x16GB Crucial Basics) | Dual-Channel, CL19, 1.2V |
-| **Boot Drive** | Samsung SSD 970 EVO 500GB | NVMe M.2, PCIe 3.0 x4 |
-| **Secondary** | Consistent 256GB SATA SSD | ExFAT data drive |
-| **Secondary** | Crucial BX500 120GB SATA SSD | Former Sequoia drive |
-| **External** | WD My Book 8TB | USB 3.0, 5400 RPM |
-| **Audio Codec** | Realtek ALC662 | 6-Channel HD Audio, 3.5mm jacks |
-| **Ethernet** | Realtek Gigabit LAN (RTL8111) | 10/100/1000 Mbps |
-| **Display 1** | Acer XZ306CX | 29.5" Ultrawide, 2560x1080, 200Hz, DisplayPort |
-| **Display 2** | LG E1941 | 18.5", 1366x768, 60Hz, VGA |
-| **Mouse** | Logitech G402 Hyperion Fury | USB, 4000 DPI, 1000Hz polling |
-| **Keyboard** | Wired USB Mechanical | Standard layout |
-| **Microphone** | FIFINE K669 | USB |
+Get the EFI from the **[Releases page](../../releases/latest)**. There are two versions:
 
-> **Note:** This H310 build has **no WiFi or Bluetooth hardware** installed. Ethernet-only. No plans to add wireless.
+| Download | Use it when… | What's different |
+| :--- | :--- | :--- |
+| **`EFI-SSD-Stable.zip`** | You're installing on your **internal drive (SSD/NVMe)** for everyday use | Fast, quiet boot with the Apple logo. No logging. |
+| **`EFI-USB-Debug.zip`** | You're **booting from a USB stick**: testing, installing, or something is broken | Same settings, plus **detailed logs** written to the USB stick and verbose text on screen, so problems can be diagnosed |
+
+**Rule of thumb:** test with **USB-Debug** from a USB stick first. Once it boots and everything works, put **SSD-Stable** on your SSD.
+
+> ⚠️ Both zips use **placeholder serial numbers**. Before booting, you **must** generate your own (it takes 2 minutes; see [HOW-TO-INSTALL.md, Step 3](HOW-TO-INSTALL.md#step-3--give-the-efi-your-own-serial-numbers)). Never use someone else's serials.
 
 ---
 
-## About OpenCode
+## Hardware
 
-> **Important:** This Entire Hackintosh Was Built with [OpenCode](https://opencode.ai)
->
-> OpenCode is an AI-powered coding assistant that handled **everything** — from initial EFI creation to fixing the most obscure bugs. It is, without exaggeration, the best tool for Hackintosh builds I have ever used.
+| Component | Model |
+| :--- | :--- |
+| Motherboard | Frontech H310 (FT-0482), Intel H310 chipset, micro-ATX |
+| CPU | Intel Core i5-8400 (Coffee Lake, 6 cores) |
+| Integrated GPU | Intel UHD 630, used *headless* (video encode/decode only) |
+| Graphics card | AMD Radeon RX 6600 XT (works natively) |
+| RAM | 32 GB DDR4-2666 |
+| Audio | Realtek ALC662 (rear + front-panel jacks) |
+| Ethernet | Realtek RTL8111H |
+| Storage | SATA SSD (Tahoe) + Samsung 970 EVO NVMe (Sequoia, dual boot) |
+| Wi-Fi / Bluetooth | None installed |
+| SMBIOS | iMac20,2 |
 
-| Task | How OpenCode Handled It |
-|------|------------------------|
-| **Config.plist creation** | Generated a fully working config.plist from scratch — I didn't even open a config file |
-| **Kext selection** | Picked exact kexts needed for H310 + i5-8400 + RX 6600 XT |
-| **SSDT compilation** | Compiled SSDTs from source .dsl files, fixed errors |
-| **Booter quirks** | Found the working set for H310's OEM firmware (legacy combo) |
-| **Audio troubleshooting** | Diagnosed SIP issues, NVRAM persistence, IONameMatch failure, AppleGFXHDA conflict |
-| **VoodooHDA IOPCIMatch fix** | Identified `IOName` change in Tahoe and added `0xA3488086` |
-| **IOProbeScore fix** | Found AppleGFXHDA blocking VoodooHDA — added `IOProbeScore = 2000` |
-| **OTA update setup** | Configured RestrictEvents + revpatch=sbvmm + SecureBootModel |
-
-> *I used other AI tools before OpenCode, but nothing comes close. OpenCode didn't just generate configs — it understood the hardware, diagnosed real boot issues, and fixed bugs that would have taken days. The EFI it produced from nothing is the most perfect EFI I've ever had — better than anything I found online.*
+Other **Intel 8th/9th gen + H310/B360/H370 boards** with an AMD GPU will likely work with small changes (mostly the USB map and audio layout). If your hardware differs, read the [Dortania OpenCore Install Guide](https://dortania.github.io/OpenCore-Install-Guide/) before using this EFI.
 
 ---
 
-## BIOS Settings (Frontech H310)
+## What works
 
-Enter BIOS by pressing `Del` at boot. Reset to optimized defaults first.
+| Feature | Status |
+| :--- | :--- |
+| Boot, macOS updates (OTA) | ✅ |
+| **Onboard audio**: rear line-out, front headphones, mic/line-in | ✅ via SimpleHDA + AppleALC (layout 11) |
+| Boot chime | ✅ |
+| HDMI/DisplayPort audio (through the GPU) | ✅ |
+| Graphics acceleration (RX 6600 XT, Metal 3) | ✅ |
+| Intel Quick Sync (iGPU headless) | ✅ |
+| Ethernet | ✅ |
+| All USB ports used on this board | ✅ (USBToolBox map) |
+| TRIM on SATA SSD | ✅ |
+| CPU power management (XCPM) | ✅ |
+| SIP (System Integrity Protection) | ✅ fully enabled |
+| iCloud | ✅ |
+| Sleep/wake, iMessage/FaceTime | Not tested |
+| Wi-Fi / Bluetooth | No hardware |
 
-### Disable
+---
 
-> **Warning:** CSM (Compatibility Support Module) **MUST be disabled**. Leaving it on causes `gIO` GPU errors and boot failure.
+## Contents of the EFI
 
-| Setting | Why |
-|---------|-----|
-| Fast Boot | Skips unnecessary checks |
-| Secure Boot | Blocks OpenCore |
-| **CSM** | **Must be OFF** |
-| VT-d | Can keep ON if `DisableIoMapper=YES` |
-| Intel SGX | Not supported |
-| Intel Platform Trust | Not supported |
-| Serial/COM Port | Not needed |
+| Type | Files |
+| :--- | :--- |
+| OpenCore | 1.0.8 (RELEASE in SSD-Stable, DEBUG in USB-Debug) |
+| ACPI | SSDT-AWAC, SSDT-EC-USBX, SSDT-PLUG, SSDT-PMC |
+| Drivers | OpenRuntime, HfsPlus, OpenCanopy, AudioDxe, ResetNvramEntry |
+| Kexts (load order) | Lilu 1.7.2 → VirtualSMC 1.3.8 → NVMeFix 1.1.3 → RealtekRTL8111 3.0.0 → USBToolBox 1.2.0 → UTBMap → WhateverGreen 1.7.1 → RestrictEvents 1.1.6 → AppleALC 1.9.8 → SimpleHDA 1.0.0 → SMCProcessor 1.3.8 → SMCSuperIO 1.3.8 |
+| boot-args (SSD-Stable) | `keepsyms=1 debug=0x100 agdpmod=pikera revpatch=sbvmm` |
 
-### Enable
+All OpenCore files and acidanthera kexts are unmodified official releases. Details for each kext are in [Kexts/README.md](Kexts/README.md). The full configs are in [config-reference/](config-reference/) if you want to read them without downloading.
+
+---
+
+## How onboard audio works on Tahoe
+
+macOS Tahoe **removed `AppleHDA.kext`**, the driver that analog audio on hackintoshes (AppleALC) depends on. Digital audio (HDMI/DisplayPort/USB) still works, but the motherboard's jacks go silent.
+
+This EFI uses **[SimpleHDA](https://github.com/laobamac/SimpleHDA)**, which restores Apple's original audio driver through OpenCore. It does **not** modify macOS and doesn't need SIP disabled. **AppleALC** then configures the Realtek ALC662 with **layout-id 11** (rear green/pink/blue + front headphone/mic), which matches this board's jacks exactly (checked against a codec dump).
+
+After installing, open **System Settings → Sound → Output** and choose **Built-in Output** (it may be labelled "Internal Speakers").
+
+Why not VoodooHDA? It can't be loaded by OpenCore on macOS 11+ (it depends on `IOAudioFamily`, which OpenCore can't link against), it needs SIP lowered, and its quality is lower.
+
+---
+
+## Key decisions (and why)
+
+Each choice was checked against the [Dortania guide](https://dortania.github.io/OpenCore-Install-Guide/) and proven with boot tests using the debug EFI.
 
 | Setting | Value | Why |
-|---------|-------|-----|
-| VT-x | Enabled | Required for macOS |
-| Above 4G Decoding | Enabled | **Required for RX 6600 XT** |
-| Hyper-Threading | Enabled | Even though i5-8400 doesn't have it |
-| Execute Disable Bit | Enabled | Security |
-| EHCI/XHCI Hand-off | Enabled | USB compatibility |
-| OS Type | Windows 8.1/10 UEFI Mode | Proper UEFI boot |
-| DVMT Pre-Allocated | 64MB or higher | iGPU stability |
-| SATA Mode | AHCI | Required for macOS |
+| :--- | :--- | :--- |
+| Booter memory quirks | `EnableWriteUnprotector = YES`, `RebuildAppleMemoryMap = NO`, `SyncRuntimePermissions = NO` | The firmware *reports* MAT support, but Dortania's modern combo **froze at the kernel handoff** in testing. This is Dortania's documented fallback for such firmware. |
+| USB map | USBToolBox.kext + UTBMap (15 ports) | A classic USBMap-style map (with `kUSBMuxEnabled`) made the USB controller shut down: every port went dead. USBToolBox injects the map before Apple's driver starts. |
+| `AppleXcpmCfgLock` | `NO` | The OpenCore log shows CFG-Lock is **unlocked** on this board, so the patch isn't needed. |
+| Boot chime | `AudioCodec = 1`, `AudioOutMask = 17` | The Realtek codec is at address 1. Outputs: rear green + front headphone. |
+| SIP | Fully enabled (`00000000`) | Nothing here needs it lowered. |
+| `SecureBootModel` | `Disabled` + `revpatch=sbvmm` | What Dortania's Tahoe page requires for OTA updates. |
+| iGPU | `AAPL,ig-platform-id = 0300913E`, `device-id = 9B3E0000` | Headless UHD 630, as Dortania specifies. |
+| TRIM | NVRAM `EnableTRIM = 01000000` | Same as `sudo trimforce enable`, applied by OpenCore. |
+| WhateverGreen | Kept | Dortania warns it can panic some AMD setups on Tahoe; there are none here. A **disabled fallback patch** (AGDP `board-id` → `board-ix`) is in `Kernel → Patch` in case you ever need to remove WhateverGreen. |
 
 ---
 
-## Tools You Need
-
-| Tool | Purpose | Download |
-|------|---------|----------|
-| **OpenCorePkg** | Bootloader | [GitHub](https://github.com/acidanthera/OpenCorePkg/releases) |
-| **ProperTree** | Config.plist editor | [GitHub](https://github.com/corpnewt/ProperTree) |
-| **GenSMBIOS** | Serial generator | [GitHub](https://github.com/corpnewt/GenSMBIOS) |
-| **OcBinaryData** | Resources (HfsPlus.efi) | [GitHub](https://github.com/acidanthera/OcBinaryData) |
-| **Python 3** | Required for tools | [python.org](https://www.python.org/downloads/) |
-| **16GB+ USB Drive** | macOS installer | — |
-
----
-
-## EFI Directory Structure
-
-```
-EFI/
-├── BOOT/
-│   └── BOOTx64.efi
-└── OC/
-    ├── ACPI/
-    │   ├── SSDT-AWAC.aml
-    │   ├── SSDT-EC-USBX.aml
-    │   ├── SSDT-PLUG.aml
-    │   └── SSDT-PMC.aml
-    ├── Drivers/
-    │   ├── AudioDxe.efi
-    │   ├── HfsPlus.efi
-    │   ├── OpenCanopy.efi
-    │   ├── OpenRuntime.efi
-    │   └── ResetNvramEntry.efi
-    ├── Kexts/
-    │   ├── Lilu.kext
-    │   ├── VirtualSMC.kext
-    │   ├── WhateverGreen.kext
-    │   ├── RestrictEvents.kext
-    │   ├── NVMeFix.kext
-    │   ├── RealtekRTL8111.kext
-    │   ├── USBMap.kext
-    │   ├── VoodooHDA.kext         ← Modified with IOPCIMatch + IOProbeScore
-    │   ├── SMCProcessor.kext
-    │   └── SMCSuperIO.kext
-    ├── OpenCore.efi
-    ├── Resources/
-    ├── Tools/
-    │   └── OpenShell.efi
-    └── config.plist
-```
-
----
-
-## Kexts Required
-
-### Core
-
-| Kext | Version | Why |
-|------|---------|-----|
-| `Lilu.kext` | 1.7.2 | Foundation kext |
-| `VirtualSMC.kext` | 1.3.7 | Apple SMC emulation — **macOS won't boot without it** |
-| `WhateverGreen.kext` | 1.7.0 | GPU patching, framebuffer fixes, DRM |
-| `NVMeFix.kext` | 1.1.3 | Power management for Samsung 970 EVO |
-| `RealtekRTL8111.kext` | 3.0.0 | Realtek Gigabit Ethernet |
-| `USBMap.kext` | 1.0 | Custom USB port map — avoids 15-port limit |
-
-### Audio (Tahoe-Specific)
-
-> **Warning:** AppleALC Does NOT Work in macOS Tahoe
->
-> Apple removed `AppleHDA.kext` in macOS 26. AppleALC hooks into AppleHDA — it is completely useless in Tahoe. You **must** use VoodooHDA.
->
-> For the Sequoia version of this guide, see [H310 Sequoia Guide](../Sequoia/README.md) where AppleALC works natively.
-
-| Kext | Version | Why |
-|------|---------|-----|
-| `VoodooHDA.kext` | 3.1.2 | Modified with IOPCIMatch + IOProbeScore — requires SIP partial disable |
-
-### Optional
-
-| Kext | Version | Why |
-|------|---------|-----|
-| `RestrictEvents.kext` | 1.1.6 | Required for Tahoe OTA updates |
-| `SMCProcessor.kext` | 1.3.7 | CPU temperature monitoring |
-| `SMCSuperIO.kext` | 1.3.7 | Fan speed monitoring |
-
-### Kext Load Order
-
-```
-1. Lilu.kext
-2. VirtualSMC.kext
-3. NVMeFix.kext
-4. RealtekRTL8111.kext
-5. USBMap.kext
-6. WhateverGreen.kext
-7. RestrictEvents.kext
-8. VoodooHDA.kext
-9. SMCProcessor.kext
-10. SMCSuperIO.kext
-```
-
----
-
-## SSDTs Required
-
-| SSDT | Why |
-|------|------|
-| **SSDT-PLUG.aml** | Native CPU power management (XCPM) — required for Coffee Lake |
-| **SSDT-EC-USBX.aml** | Embedded Controller fix + USB power delivery |
-| **SSDT-AWAC.aml** | **H310 needs this** — RTC fix for 300-series boards |
-| **SSDT-PMC.aml** | **H310 needs this** — NVRAM emulation (H310 has no native NVRAM) |
-
----
-
-## Firmware Drivers
-
-| Driver | Reason |
-|--------|--------|
-| `OpenRuntime.efi` | **Required** — NVRAM and memory management |
-| `HfsPlus.efi` | **Required** — reads HFS+ volumes |
-| `OpenCanopy.efi` | GUI boot picker |
-| `AudioDxe.efi` | Boot chime |
-| `ResetNvramEntry.efi` | NVRAM reset — essential for SIP changes |
-
----
-
-## Config.plist — Complete Reference
-
-### ACPI
-
-**Add:** 4 SSDTs (PLUG, EC-USBX, AWAC, PMC).
-
-**Quirks:** ResetLogoStatus = YES, all others default.
-
-### Booter
-
-> **Danger:** H310 Needs Legacy Booter Quirks
->
-> The modern Dortania combo (`EnableWriteUnprotector=NO` + `RebuildAppleMemoryMap=YES` + `SyncRuntimePermissions=YES`) **causes boot failure on Frontech H310** due to older OEM firmware. You **must** use the legacy combo.
-
-| Quirk | Value | Why |
-|-------|-------|------|
-| AvoidRuntimeDefrag | YES | Fixes UEFI runtime services |
-| DevirtualiseMmio | YES | Reduces stolen memory footprint |
-| EnableSafeModeSlide | YES | Slide variables in safe mode |
-| **EnableWriteUnprotector** | **YES** | Legacy — modern combo breaks H310 |
-| ProvideCustomSlide | YES | Ensures slide variable |
-| **RebuildAppleMemoryMap** | **NO** | **H310 needs NO** |
-| SetupVirtualMap | YES | Virtual address calls |
-| **SyncRuntimePermissions** | **NO** | **H310 needs NO** |
-
-### DeviceProperties — iGPU (Headless)
-
-```
-PciRoot(0x0)/Pci(0x2,0x0)
-AAPL,ig-platform-id = 0300913E    (headless — compute only)
-device-id           = 9B3E0000    (UHD 630 identification)
-framebuffer-patch-enable = 01000000
-framebuffer-stolenmem = 00003001  (19MB)
-framebuffer-fbmem   = 00009000
-framebuffer-unifiedmem = 00C00000 (192MB)
-```
-
-### Kernel Quirks
-
-| Quirk | Value | Why |
-|-------|-------|------|
-| AppleXcpmCfgLock | YES | CFG-Lock can't be disabled in Frontech BIOS |
-| DisableIoMapper | YES | Bypasses VT-D |
-| PanicNoKextDump | YES | Readable panic logs |
-| PowerTimeoutKernelPanic | YES | Fixes power panics |
-| DisableLinkeditJettison | YES | Reliable Lilu |
-| XhciPortLimit | NO | USBMap handles this |
-
-### NVRAM — 7C436110-AB2A-4BBB-A880-FE41995C9F82
-
-| Key | Type | Value |
-|-----|------|-------|
-| boot-args | String | `-v keepsyms=1 debug=0x100 agdpmod=pikera revpatch=sbvmm` |
-| csr-active-config | Data | `AwAAAA==` (03000000) |
-| prev-lang:kbd | String | `en-US:0` |
-| run-efi-updater | String | `No` |
-
-> **Warning:** NVRAM Reset Required — After changing `csr-active-config`, you **must** reset NVRAM from the OpenCore picker (Space → ResetNvramEntry). Old values persist otherwise.
-
-### PlatformInfo
-
-| Key | Value |
-|-----|-------|
-| SystemProductName | iMac20,2 |
-| SystemSerialNumber | Generate with GenSMBIOS |
-| MLB | Generate with GenSMBIOS |
-| SystemUUID | Generate with GenSMBIOS |
-| Automatic | YES |
-| SpoofVendor | YES |
-
-### Misc — Security
-
-| Key | Value |
-|-----|-------|
-| SecureBootModel | Disabled (required for Tahoe OTA) |
-| ScanPolicy | 0 |
-| Vault | Optional |
-| BlacklistAppleUpdate | YES |
-
----
-
-## macOS Tahoe-Specific Changes
-
-| # | Change | Priority |
-|---|--------|----------|
-| 1 | Replace AppleALC → VoodooHDA.kext | **REQUIRED** |
-| 2 | Remove layout-id from DeviceProperties | Recommended |
-| 3 | csr-active-config → 03000000 | **REQUIRED** |
-| 4 | Add RestrictEvents.kext | **REQUIRED** for OTA |
-| 5 | Add revpatch=sbvmm to boot-args | **REQUIRED** for OTA |
-| 6 | APFS MinDate/MinVersion → -1 | Recommended |
-| 7 | SMBIOS → iMac20,2 | Recommended |
-
----
-
-## Installation Process (Step-by-Step)
-
-### Phase 1: Preparation
-
-```bash
-# Create installer USB
-sudo /Applications/Install\ macOS\ Tahoe.app/Contents/Resources/createinstallmedia \
-  --volume /Volumes/Installer
-
-# Mount USB EFI
-diskutil mount diskXs1
-
-# Copy EFI
-cp -R ~/Desktop/EFI_Tahoe/EFI /Volumes/EFI/
-```
-
-### Phase 2: Install
-
-1. Boot USB → select "Install macOS Tahoe" in OpenCore picker
-2. Disk Utility → format target drive as APFS
-3. Install — system reboots multiple times
-4. Always select your drive name (not "Install macOS") on reboots
-
-### Phase 3: Post-Install
-
-- [ ] Copy EFI to internal drive's EFI partition
-- [ ] Edit VoodooHDA.kext Info.plist (add IOPCIMatch + IOProbeScore)
-- [ ] Reset NVRAM from OpenCore picker
-- [ ] Reboot into macOS Tahoe
-- [ ] Verify audio, Ethernet, GPU, USB
-
----
-
-## Audio Fix Journey (The Hard Part)
-
-> **This is the most challenging part of the macOS Tahoe build.**
-
-### The Problem
-
-After clean installing macOS Tahoe 26.2:
-- DisplayPort/HDMI audio (via GPU) works
-- Analog audio (Realtek ALC662 3.5mm jack) **doesn't work**
-
-### Root Cause 1: SIP Not Applied
-
-**Symptom:** `nvram csr-active-config` shows `00000000` despite config.plist having `03000000`.
-
-**Fix:** Reset NVRAM from OpenCore picker.
-
-### Root Cause 2: VoodooHDA Not Attaching
-
-**Symptom:** VoodooHDA loads but `ioreg -r -c VoodooHDADevice` is empty.
-
-**Why:** VoodooHDA uses `IONameMatch = "HDAS"` but in Tahoe the IOName changed to `"pci8086,a348"`.
-
-**Fix:** Add `IOPCIMatch = "0xA3488086"` to Info.plist.
-
-### Root Cause 3: AppleGFXHDA Blocking
-
-**Symptom:** Even with IOPCIMatch, VoodooHDA won't attach.
-
-**Why:** AppleGFXHDA matches the same device with `IOProbeScore = 1`, VoodooHDA defaults to 0.
-
-**Fix:** Set `IOProbeScore = 2000` in Info.plist.
-
-### Final Fix
-
-Modify `/Volumes/EFI/EFI/OC/Kexts/VoodooHDA.kext/Contents/Info.plist`:
-
-```xml
-<key>IOPCIMatch</key>
-<string>0xA3488086</string>
-<key>IONameMatch</key>
-<string>HDAS</string>
-<key>IOProbeScore</key>
-<integer>2000</integer>
-```
-
-> **Warning:** Modify BOTH copies:
-> 1. `/Volumes/EFI/EFI/OC/Kexts/VoodooHDA.kext` — what OpenCore injects
-> 2. `/Library/Extensions/VoodooHDA.kext` — for manual loading
+## Known limitations
+
+- **USB:** the map enables the 15 ports macOS uses by default. The 4th USB 3 lane (SS04, xHCI port 20) isn't mapped yet. Re-map with [USBToolBox](https://github.com/USBToolBox/tool) if your board's ports differ.
+- **SimpleHDA is new** (v1.0.0, October 2026). After each macOS update, check that sound still works, and watch for updates to SimpleHDA.
+- **Sleep/wake and iMessage/FaceTime** haven't been tested.
 
 ---
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---------|-----|
-| `[EB|#LOG:EXITBS:START]` | Switch booter quirk combo (H310 needs legacy) |
-| Black screen after verbose | Verify `agdpmod=pikera`, CSM disabled |
-| No audio | Follow Audio Fix Journey above |
-| USB installer not in picker | ScanPolicy = 0, USB is GPT/HFS+ |
-| Boot loop / freezes | NVMeFix loaded? USBMap correct? |
-| OTA not showing | RestrictEvents + revpatch=sbvmm + SecureBootModel=Disabled? |
+Full guide: **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)**. It teaches a general method for any problem, then covers each area in detail. Quick fixes:
+
+| Problem | Try |
+| :--- | :--- |
+| Black screen / stuck right after the boot menu | Boot the **USB-Debug** EFI from a USB stick. The log file it writes (`opencore-*.txt`) shows where it stopped. |
+| No analog sound | Choose **Built-in Output** in Sound settings. Then try other layouts by adding `alcid=5`, `alcid=7` or `alcid=17` to boot-args. |
+| USB ports dead | Your board's ports differ: disable `USBToolBox.kext` and `UTBMap.kext` in config.plist, then re-map with USBToolBox. |
+| Kernel panic mentioning WhateverGreen/AMD | Disable WhateverGreen and enable the AGDP fallback patch in `Kernel → Patch`. |
+
+| No Ethernet | Check `RealtekRTL8111.kext` is loaded; other chips need other kexts (see the troubleshooting guide). |
+
+See [docs/TESTING-AND-DEBUGGING.md](docs/TESTING-AND-DEBUGGING.md) for how this EFI was tested and what each log revealed.
 
 ---
 
-## Download Links
+## Credits
 
-| Resource | URL |
-|----------|-----|
-| **OpenCode** | https://opencode.ai |
-| OpenCorePkg | https://github.com/acidanthera/OpenCorePkg/releases |
-| Lilu | https://github.com/acidanthera/Lilu/releases |
-| VirtualSMC | https://github.com/acidanthera/VirtualSMC/releases |
-| WhateverGreen | https://github.com/acidanthera/WhateverGreen/releases |
-| NVMeFix | https://github.com/acidanthera/NVMeFix/releases |
-| RestrictEvents | https://github.com/acidanthera/RestrictEvents/releases |
-| RealtekRTL8111 | https://github.com/Mieze/RTL8111_driver_for_OS_X/releases |
-| VoodooHDA | https://github.com/CloverHackyColor/VoodooHDA/releases |
-| USBToolBox | https://github.com/USBToolBox/tool |
-| ProperTree | https://github.com/corpnewt/ProperTree |
-| GenSMBIOS | https://github.com/corpnewt/GenSMBIOS |
+- [Acidanthera](https://github.com/acidanthera): OpenCore, Lilu, AppleALC, WhateverGreen, VirtualSMC, RestrictEvents, NVMeFix
+- [laobamac/SimpleHDA](https://github.com/laobamac/SimpleHDA): AppleHDA restoration for Tahoe
+- [USBToolBox](https://github.com/USBToolBox): USB mapping
+- [Mieze](https://github.com/Mieze/RTL8111_driver_for_OS_X): Realtek Ethernet driver
+- [Dortania](https://dortania.github.io/OpenCore-Install-Guide/): the guide everything here follows
+- [5T33Z0](https://github.com/5T33Z0/OCLP4Hackintosh/blob/main/Enable_Features/Audio_Tahoe.md): Tahoe audio research
 
----
-
-## Key Lessons Learned
-
-- Apple removed `AppleHDA.kext` in macOS 26 → AppleALC is **non-functional** on Tahoe
-- VoodooHDA needs `IOPCIMatch` + `IOProbeScore` fix for Tahoe
-- H310 **must** use legacy booter quirks (EnableWriteUnprotector=YES, RebuildAppleMemoryMap=NO)
-- Always reset NVRAM after changing csr-active-config
-- No WiFi/BT hardware on this build — Ethernet only
-
----
-
-## Farewell — A Final Word
-
-> *Hackintoshing has been an incredible ride — from the early days of tonymacx86 and Multibeast, through Clover, to OpenCore. This guide is my **final, finalized version**. I will no longer update guides, EFIs, or configs from this point on.*
->
-> *macOS Tahoe was a fun experiment, but Sequoia is where I'll stay for the long haul. Thank you to the Hackintosh community for the knowledge, the tools, and the journey. It's been wonderful.*
->
-> *— Ankit Patel, July 2026*
-
----
-
-> *Built with [OpenCode](https://opencode.ai) — This guide and the EFI it documents were created with OpenCode. OpenCode handled everything from initial EFI creation through every bug fix.*
-
----
-
-*End of Document — H310 Hackintosh Guide (macOS Tahoe 26.2)*
-*Built with: [OpenCode](https://opencode.ai)*
+*Hackintoshing means running macOS on non-Apple hardware. Apple's license only permits macOS on Apple hardware. Use at your own risk.*
