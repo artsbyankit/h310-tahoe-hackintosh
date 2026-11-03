@@ -44,6 +44,8 @@ After every edit, run OpenCore's checker, which comes in the OpenCore zip:
 ```
 It must say **"No issues found."** A typo in config.plist can stop the Mac from booting.
 
+Edit config.plist with a plain plist editor such as [ProperTree](https://github.com/corpnewt/ProperTree). Dortania advises against "configurator" apps like OpenCore Configurator. They are often built for an older OpenCore version, so they can silently add, remove or reset keys.
+
 ### Step 6: Search smart, ask well
 1. Search **[Dortania's troubleshooting pages](https://dortania.github.io/OpenCore-Install-Guide/troubleshooting/troubleshooting.html)** first. Most problems are listed there.
 2. Search the exact error text plus "OpenCore" or "hackintosh".
@@ -95,6 +97,7 @@ It must say **"No issues found."** A typo in config.plist can stop the Mac from 
 | One port dead | That port isn't in the map. Add it (and keep the total ≤ 15). |
 | USB 3 drive only at "480 Mb/s" | Its USB 3 half (an `SS` port) isn't mapped. Check System Information → USB. |
 | Keyboard doesn't work in the OpenCore menu | Use a **USB 2.0** port. Check BIOS: XHCI Hand-off = Enabled. |
+| A USB microphone/audio device crackles or drops out | Plug it straight into a rear port instead of a hub (keyboard/monitor hubs are often USB 1.1/2.0). `/usr/bin/log show --last 1h --predicate 'eventMessage contains "babble"'` shows transfer errors if the hub is the cause. |
 | Devices disconnect after sleep | Wrong port types in the map (USB 3 ports must be type 3 on both halves; internal headers 255). |
 
 Learn more: [Dortania USB mapping guide](https://dortania.github.io/OpenCore-Post-Install/usb/).

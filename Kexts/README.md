@@ -7,7 +7,7 @@ Load order matters: OpenCore loads them top to bottom (`Kernel → Add` in confi
 | 1 | Lilu | 1.7.2 | Patching framework that the other kexts build on | [acidanthera/Lilu](https://github.com/acidanthera/Lilu) |
 | 2 | VirtualSMC | 1.3.8 | Emulates the Mac's SMC chip (required) | [acidanthera/VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | 3 | NVMeFix | 1.1.3 | Better power management for NVMe SSDs | [acidanthera/NVMeFix](https://github.com/acidanthera/NVMeFix) |
-| 4 | RealtekRTL8111 | 3.0.0 | Ethernet (Realtek RTL8111H) | [Mieze/RTL8111_driver_for_OS_X](https://github.com/Mieze/RTL8111_driver_for_OS_X) |
+| 4 | RealtekRTL8111 | 3.0.0 (macOS shows its build number, 3.0.4) | Ethernet (Realtek RTL8111H) | [Mieze/RTL8111_driver_for_OS_X](https://github.com/Mieze/RTL8111_driver_for_OS_X) |
 | 5 | USBToolBox | 1.2.0 | Applies the USB port map | [USBToolBox/kext](https://github.com/USBToolBox/kext) |
 | 6 | UTBMap | — | This board's USB port map (needs USBToolBox) | Made for this board |
 | 7 | WhateverGreen | 1.7.1 | Graphics fixes (AMD Navi `agdpmod=pikera`, iGPU) | [acidanthera/WhateverGreen](https://github.com/acidanthera/WhateverGreen) |

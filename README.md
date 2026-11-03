@@ -136,7 +136,6 @@ Full guide: **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)**. It teaches a
 | No analog sound | Choose **Built-in Output** in Sound settings. Then try other layouts by adding `alcid=5`, `alcid=7` or `alcid=17` to boot-args. |
 | USB ports dead | Your board's ports differ: disable `USBToolBox.kext` and `UTBMap.kext` in config.plist, then re-map with USBToolBox. |
 | Kernel panic mentioning WhateverGreen/AMD | Disable WhateverGreen and enable the AGDP fallback patch in `Kernel → Patch`. |
-
 | No Ethernet | Check `RealtekRTL8111.kext` is loaded; other chips need other kexts (see the troubleshooting guide). |
 
 See [docs/TESTING-AND-DEBUGGING.md](docs/TESTING-AND-DEBUGGING.md) for how this EFI was tested and what each log revealed.
